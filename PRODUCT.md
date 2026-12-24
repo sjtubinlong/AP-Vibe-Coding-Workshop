@@ -11,6 +11,9 @@ further investigation.
 
 The dashboard uses records with these fields:
 
+The fixed sample is sourced from `bigquery-public-data.iowa_liquor_sales.sales`
+and has one record per date and category.
+
 | Field | Description |
 | --- | --- |
 | `date` | Date associated with the sales record |
@@ -35,9 +38,14 @@ filters. Use English column names and labels in the export.
 ## Definitions and limitations
 
 - Estimated gross margin = (total sales - total cost) / total sales. When
-  total sales is zero, display —.
+  total sales is zero, display —. Do not average row-level gross margins.
 - The fixed sample cannot represent statewide trends.
 - With the same filters, the dashboard and CSV results must match.
+
+## 2025 acceptance values
+
+For the full 2025 sample, expect 282 records, sales of 42,770.43, cost of
+28,516.73, gross profit of 14,253.70, and gross margin of 33.33%.
 
 ## Out of scope
 
