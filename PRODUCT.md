@@ -4,8 +4,9 @@
 
 Sales analysts and business stakeholders use the dashboard to review monthly
 sales and estimated gross margin for the Iowa sample. They use these results to
-identify changes over time and decide which months or product categories need
-further investigation.
+identify changes over time and decide which months or 
+further investigation.????
+xxxx
 
 ## Input data
 
