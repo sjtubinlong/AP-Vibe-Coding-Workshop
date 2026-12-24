@@ -32,11 +32,12 @@ Allow users to download the current Summary as a CSV. Its monthly rows and
 values must match the Summary displayed with the current date and category
 filters. Use English column names and labels in the export.
 
-## Open questions
+## Definitions and limitations
 
-- What is the approved estimated gross margin formula and treatment of
-  returns, zero sales, and missing costs?
-- What records define the Iowa sample, and what are its boundaries?
+- Estimated gross margin = (total sales - total cost) / total sales. When
+  total sales is zero, display —.
+- The fixed sample cannot represent statewide trends.
+- With the same filters, the dashboard and CSV results must match.
 
 ## Out of scope
 
