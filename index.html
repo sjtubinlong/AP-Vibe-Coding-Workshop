@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Iowa sales dashboard</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: system-ui, sans-serif;
+      color: #171717;
+      background: #f2f4f7;
+      font-synthesis: none;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-size: 15px; line-height: 1.5; }
+    ::selection { background: #d6e5fa; color: #101010; }
+    :focus-visible { outline: 3px solid #1d5fbf; outline-offset: 3px; }
+    button, input, select { font: inherit; }
+    button, input, select { min-height: 40px; border-radius: 6px; }
+    button { cursor: pointer; }
+    button:disabled { cursor: not-allowed; opacity: .5; }
+    .shell { max-width: 1280px; margin: auto; padding: 36px 32px 64px; }
+    header { display: flex; justify-content: space-between; align-items: end; gap: 20px; margin-bottom: 28px; }
+    h1 { font-size: 28px; line-height: 1.2; letter-spacing: -.025em; margin: 0 0 6px; }
+    h2 { font-size: 18px; line-height: 1.3; margin: 0; }
+    p { margin: 0; }
+    .muted { color: #595959; }
+    .sheet { background: #fff; padding: 28px; border: 1px solid #e0e0e0; border-radius: 12px; }
+    .filters { display: grid; grid-template-columns: minmax(150px, 1fr) minmax(150px, 1fr) minmax(190px, 1.5fr); gap: 14px; align-items: end; }
+    label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; }
+    input, select { width: 100%; padding: 8px 10px; border: 1px solid #bcbcbc; color: #171717; background: #fff; }
+    select { overflow: hidden; text-overflow: ellipsis; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+    .actions button { padding: 8px 15px; border: 1px solid #c9c9c9; background: #fff; color: #171717; font-weight: 600; }
+    .actions button:hover:not(:disabled) { background: #f1f1f1; }
+    .actions .primary { color: #fff; background: #171717; border-color: #171717; }
+    .actions .primary:hover:not(:disabled) { background: #363636; }
+    .actions .download { margin-left: auto; }
+    .status { min-height: 24px; margin-top: 14px; color: #595959; font-size: 13px; }
+    .status.error { color: #9c2525; }
+    .report { margin-top: 48px; }
+    .report-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .report-heading p { font-size: 13px; }
+    .metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; margin: 22px 0 6px; }
+    .metrics dt { color: #595959; font-size: 13px; }
+    .metrics dd { margin: 5px 0 0; font-size: clamp(22px, 2.4vw, 30px); letter-spacing: -.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    .metrics dd.money { font-weight: 700; }
+    .empty { margin-top: 20px; padding: 14px; border: 1px dashed #bcbcbc; border-radius: 6px; }
+    .charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; margin-top: 36px; }
+    .chart h2 { font-size: 16px; }
+    .chart p { margin-top: 3px; font-size: 13px; }
+    .plot { margin-top: 14px; }
+    .plot svg { display: block; width: 100%; height: auto; overflow: visible; }
+    .plot svg text { fill: #595959; font-family: system-ui, sans-serif; font-size: 12px; font-variant-numeric: tabular-nums; }
+    .plot .grid { stroke: #e6e6e6; stroke-width: 1; }
+    .plot .series { fill: none; stroke: #1d5fbf; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+    .plot .point { fill: #1d5fbf; }
+    .details { margin-top: 36px; }
+    .details > p { margin-top: 4px; font-size: 13px; }
+    .table-wrap { margin-top: 12px; max-height: 350px; overflow: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; font-variant-numeric: tabular-nums; }
+    th, td { padding: 10px 8px; border-bottom: 1px solid #ededed; }
+    td { white-space: nowrap; }
+    th { color: #595959; font-size: 12px; font-weight: 600; }
+    th:not(:first-child), td:not(:first-child) { text-align: right; }
+    .footnote { margin-top: 24px; font-size: 13px; }
+    [hidden] { display: none !important; }
+    @media (max-width: 760px) {
+      .shell { padding: 24px 16px 40px; }
+      .sheet { padding: 20px; }
+      .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .filters label:last-child { grid-column: 1 / -1; }
+      .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .charts { grid-template-columns: 1fr; }
+      .plot svg text { font-size: 20px; }
+      .actions .download { margin-left: 0; }
+    }
+    @media (max-width: 380px) {
+      .filters { grid-template-columns: 1fr; }
+      .filters label:last-child { grid-column: auto; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div>
+        <h1>Iowa sales dashboard</h1>
+        <p class="muted">Explore sales and estimated gross margin by date and category.</p>
+      </div>
+    </header>
+    <section class="sheet" aria-label="Sales report">
+      <form id="filters">
+        <div class="filters">
+          <label>Start date<input id="start" type="date" value="2025-01-01"></label>
+          <label>End date<input id="end" type="date" value="2025-12-31"></label>
+          <label>Category<select id="category"><option value="">All categories</option></select></label>
+        </div>
+        <div class="actions">
+          <button class="primary" type="submit">Apply</button>
+          <button id="all-dates" type="button">All dates</button>
+          <button id="reset" type="button">Reset</button>
+          <button id="download" class="download" type="button" disabled>Summary CSV</button>
+        </div>
+      </form>
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+
+      <section id="report" class="report" aria-busy="true">
+        <div class="report-heading">
+          <h2>Summary</h2>
+          <p id="applied" class="muted">No report loaded yet.</p>
+        </div>
+        <dl class="metrics">
+          <div><dt>Records</dt><dd id="count">—</dd></div>
+          <div><dt>Sales</dt><dd id="sales" class="money">—</dd></div>
+          <div><dt>Estimated gross profit</dt><dd id="profit" class="money">—</dd></div>
+          <div><dt>Estimated gross margin</dt><dd id="margin">—</dd></div>
+        </dl>
+        <p id="empty" class="empty" hidden>No records match the selected filters.</p>
+        <div id="monthly" hidden>
+          <div class="charts">
+            <section class="chart">
+              <h2>Monthly sales</h2>
+              <p class="muted">Total sales by month</p>
+              <div id="sales-chart" class="plot"></div>
+            </section>
+            <section class="chart">
+              <h2>Monthly estimated gross margin</h2>
+              <p class="muted">Gross profit as a share of sales</p>
+              <div id="margin-chart" class="plot"></div>
+            </section>
+          </div>
+          <section class="details">
+            <h2>Monthly detail</h2>
+            <p class="muted">The same monthly figures are included in the CSV download.</p>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th scope="col">Month</th><th scope="col">Sales</th><th scope="col">Estimated gross margin</th></tr></thead>
+                <tbody id="month-rows"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </section>
+      <p class="footnote muted">This sample is not representative of statewide trends.</p>
+    </section>
+  </main>
+  <script>
+    const form = document.getElementById("filters");
+    const start = document.getElementById("start");
+    const end = document.getElementById("end");
+    const category = document.getElementById("category");
+    const status = document.getElementById("status");
+    const report = document.getElementById("report");
+    const download = document.getElementById("download");
+    let appliedQuery = null;
+    let requestId = 0;
+    let controller;
+
+    function setStatus(message, isError = false) {
+      status.textContent = message;
+      status.classList.toggle("error", isError);
+    }
+
+    function money(value) {
+      const text = String(value);
+      if (!/^-?\d+(?:\.\d+)?$/.test(text)) return "$" + text;
+      const negative = text.startsWith("-");
+      const [whole, fraction = ""] = (negative ? text.slice(1) : text).split(".");
+      return (negative ? "-$" : "$") + whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",") + "." + fraction.padEnd(2, "0");
+    }
+
+    function percent(value) {
+      return value === null ? "—" : (Number(value) * 100).toFixed(2) + "%";
+    }
+
+    function parseMonthlyCsv(text) {
+      const lines = text.trimEnd().split(/\r?\n/);
+      if (lines.shift() !== "month,count,sales,cost,profit,margin") {
+        throw new Error("The monthly CSV has an unexpected format.");
+      }
+      return lines.map(line => {
+        const fields = line.split(",");
+        if (fields.length !== 6 || !/^\d{4}-\d{2}$/.test(fields[0]) ||
+            fields.slice(1, 5).some(value => value === "" || !Number.isFinite(Number(value))) ||
+            (fields[5] !== "" && !Number.isFinite(Number(fields[5])))) {
+          throw new Error("The monthly CSV contains invalid values.");
+        }
+        return { month: fields[0], sales: fields[2], margin: fields[5] === "" ? null : fields[5] };
+      });
+    }
+
+    function svgNode(name, attributes = {}, text = null) {
+      const node = document.createElementNS("http://www.w3.org/2000/svg", name);
+      for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
+      if (text !== null) node.textContent = text;
+      return node;
+    }
+
+    function chart(rows, key, label) {
+      const svg = svgNode("svg", { viewBox: "0 0 520 230", role: "img", "aria-label": label + ". See monthly detail for exact values." });
+      const values = rows.map(row => row[key] === null ? null : Number(row[key]));
+      const present = values.filter(value => value !== null);
+      if (!present.length) {
+        svg.append(svgNode("text", { x: 260, y: 110, "text-anchor": "middle" }, "No margin available for this selection."));
+        return svg;
+      }
+      const min = Math.min(0, ...present);
+      const max = Math.max(0, ...present) || (min === 0 ? 1 : 0);
+      const range = max - min;
+      const monthIndex = month => Number(month.slice(0, 4)) * 12 + Number(month.slice(5, 7));
+      const first = monthIndex(rows[0].month);
+      const last = monthIndex(rows[rows.length - 1].month);
+      const x = month => first === last ? 290 : 76 + (monthIndex(month) - first) / (last - first) * 424;
+      const y = value => 16 + (max - value) / range * 170;
+      for (let i = 0; i <= 4; i++) {
+        const value = max - range * i / 4;
+        const axisLabel = key === "sales"
+          ? "$" + new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(value)
+          : (value * 100).toFixed(1) + "%";
+        const pos = 16 + i * 170 / 4;
+        svg.append(svgNode("line", { x1: 76, y1: pos, x2: 500, y2: pos, class: "grid" }));
+        svg.append(svgNode("text", { x: 68, y: pos + 4, "text-anchor": "end" }, axisLabel));
+      }
+      let path = "";
+      values.forEach((value, i) => {
+        if (value === null) return;
+        path += (i === 0 || values[i - 1] === null ? "M" : "L") + x(rows[i].month) + " " + y(value) + " ";
+      });
+      svg.append(svgNode("path", { d: path, class: "series" }));
+      values.forEach((value, i) => {
+        if (value === null) return;
+        const point = svgNode("circle", { cx: x(rows[i].month), cy: y(value), r: 2.5, class: "point" });
+        point.append(svgNode("title", {}, rows[i].month + ": " + (key === "sales" ? money(rows[i].sales) : percent(rows[i].margin))));
+        svg.append(point);
+      });
+      const indices = [...new Set([0, Math.floor((rows.length - 1) / 2), rows.length - 1])];
+      indices.forEach((index, i) => {
+        const anchor = indices.length === 1 ? "middle" : i === 0 ? "start" : i === indices.length - 1 ? "end" : "middle";
+        svg.append(svgNode("text", { x: x(rows[index].month), y: 213, "text-anchor": anchor }, rows[index].month));
+      });
+      return svg;
+    }
+
+    function render(data, rows, selection) {
+      if (!data.summary || !Array.isArray(data.categories) || !Array.isArray(data.monthly) ||
+          !Number.isInteger(data.summary.count) || data.summary.count < 0 ||
+          !["sales", "cost", "profit"].every(key => typeof data.summary[key] === "string" && Number.isFinite(Number(data.summary[key]))) ||
+          (data.summary.margin !== null && (typeof data.summary.margin !== "string" || !Number.isFinite(Number(data.summary.margin)))) ||
+          data.categories.some(value => typeof value !== "string") ||
+          data.monthly.length !== rows.length || (data.summary.count === 0) !== (rows.length === 0) ||
+          data.monthly.some((row, i) => row.month !== rows[i].month || Number(row.sales) !== Number(rows[i].sales))) {
+        throw new Error("The report and monthly CSV do not match.");
+      }
+      const salesChart = rows.length ? chart(rows, "sales", "Monthly sales") : null;
+      const marginChart = rows.length ? chart(rows, "margin", "Monthly estimated gross margin") : null;
+      const tableRows = document.createDocumentFragment();
+      rows.forEach(row => {
+        const tr = document.createElement("tr");
+        [row.month, money(row.sales), percent(row.margin)].forEach(value => {
+          const cell = document.createElement("td");
+          cell.textContent = value;
+          tr.append(cell);
+        });
+        tableRows.append(tr);
+      });
+      const options = document.createDocumentFragment();
+      const all = document.createElement("option");
+      all.value = "";
+      all.textContent = "All categories";
+      options.append(all);
+      data.categories.forEach(value => {
+        const option = document.createElement("option");
+        option.value = value;
+        option.textContent = value;
+        options.append(option);
+      });
+      const currentCategory = category.value;
+      category.replaceChildren(options);
+      category.value = currentCategory;
+      document.getElementById("count").textContent = data.summary.count.toLocaleString("en-US");
+      document.getElementById("sales").textContent = money(data.summary.sales);
+      document.getElementById("profit").textContent = money(data.summary.profit);
+      document.getElementById("margin").textContent = percent(data.summary.margin);
+      document.getElementById("applied").textContent =
+        (selection.start || "Earliest") + " to " + (selection.end || "Latest") + " · " + (selection.category || "All categories");
+      document.getElementById("empty").hidden = data.summary.count !== 0;
+      document.getElementById("monthly").hidden = rows.length === 0;
+      document.getElementById("month-rows").replaceChildren(tableRows);
+      document.getElementById("sales-chart").replaceChildren(...(salesChart ? [salesChart] : []));
+      document.getElementById("margin-chart").replaceChildren(...(marginChart ? [marginChart] : []));
+    }
+
+    async function applyFilters() {
+      const selection = { start: start.value, end: end.value, category: category.value };
+      const id = ++requestId;
+      if (controller) controller.abort();
+      if (selection.start && selection.end && selection.start > selection.end) {
+        report.setAttribute("aria-busy", "false");
+        setStatus("Start date must not be after end date.", true);
+        return;
+      }
+      controller = new AbortController();
+      const query = new URLSearchParams(selection).toString();
+      report.setAttribute("aria-busy", "true");
+      setStatus("Updating report. The displayed results and CSV use the last applied filters.");
+      try {
+        const responses = await Promise.all([
+          fetch("/api?" + query, { signal: controller.signal }),
+          fetch("/csv?" + query, { signal: controller.signal })
+        ]);
+        if (responses.some(response => !response.ok)) throw new Error("The server could not load the report.");
+        const [data, csv] = await Promise.all([responses[0].json(), responses[1].text()]);
+        if (id !== requestId) return;
+        render(data, parseMonthlyCsv(csv), selection);
+        appliedQuery = query;
+        download.disabled = false;
+        setStatus("Report updated. Changes to filters require Apply.");
+      } catch (error) {
+        if (id !== requestId || error.name === "AbortError") return;
+        setStatus((error instanceof TypeError ? "Unable to connect to the server." : error.message) + " Check the connection and try again.", true);
+      } finally {
+        if (id === requestId) report.setAttribute("aria-busy", "false");
+      }
+    }
+
+    form.addEventListener("submit", event => { event.preventDefault(); applyFilters(); });
+    document.getElementById("all-dates").addEventListener("click", () => {
+      start.value = "";
+      end.value = "";
+      applyFilters();
+    });
+    document.getElementById("reset").addEventListener("click", () => {
+      start.value = "2025-01-01";
+      end.value = "2025-12-31";
+      category.value = "";
+      applyFilters();
+    });
+    download.addEventListener("click", async () => {
+      const query = appliedQuery;
+      download.disabled = true;
+      try {
+        const response = await fetch("/csv?" + query);
+        if (!response.ok) throw new Error("The server could not prepare the CSV.");
+        const blob = await response.blob();
+        if (query !== appliedQuery) throw new Error("The report changed while the CSV was loading. Download it again.");
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "sales-summary.csv";
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        setStatus("CSV downloaded for the displayed report.");
+      } catch (error) {
+        setStatus((error instanceof TypeError ? "Unable to connect to the server." : error.message) + " Try downloading again.", true);
+      } finally {
+        download.disabled = appliedQuery === null;
+      }
+    });
+    applyFilters();
+  </script>
+</body>
+</html>

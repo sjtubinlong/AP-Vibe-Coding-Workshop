@@ -1,9 +1,9 @@
 """Tests for the demo module."""
 
-from contextlib import redirect_stdout
-from datetime import date
 import io
 import unittest
+from contextlib import redirect_stdout
+from datetime import date
 from unittest import mock
 
 import demo

@@ -50,3 +50,12 @@ For the full 2025 sample, expect 282 records, sales of 42,770.43, cost of
 ## Out of scope
 
 Forecasting and deployment are not part of this work.
+
+## Monthly chart selection
+
+- Clicking a monthly bar selects the intersection of that month and the
+  currently applied date range, retaining the selected category.
+- The Summary, automatic summary, and CSV download must follow the resulting
+  filters. Reset restores the full 2025 date range.
+- For the fixed sample, April 2025 with all categories has 34 records and
+  sales of 6,108.99.
